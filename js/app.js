@@ -1,9 +1,10 @@
-// SomnGuard mockup-v2 — adaptado a somnguard-portal (sin consumo, offline)
-// Pantalla principal + modales login/registro idénticos a portal/src (validación, estilos, interacción)
+// Public-page controller for the static SomnGuard demo. All auth and dashboard behavior is local and offline.
+// Keep these selectors and global handlers aligned with the forms and inline onclick attributes in index.html.
 
 'use strict';
 
-// ===== Toast (portal/src/shared/ui/Toast.tsx) =====
+// ===== Toast feedback =====
+// Replaces the current toast, then removes it after a short display period.
 function showToast(title, msg, type) {
     type = type || 'info';
     var root = document.getElementById('toast-root');
@@ -40,7 +41,8 @@ function showToast(title, msg, type) {
     }, 3200);
 }
 
-// ===== Password toggle (portal EyeIcon) =====
+// ===== Password visibility =====
+// Inline SVG strings keep the visibility control independent of external icon assets.
 var eyeOpen = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"></path><circle cx="12" cy="12" r="3.5"></circle></svg>';
 var eyeOff  = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"></path><path d="M10.6 10.6A3 3 0 0012 15a3 3 0 002.4-1.2"></path><path d="M9.9 5.1A10.7 10.7 0 0112 4c5.5 0 9.4 4.5 10 8-.3 1.8-1.5 3.9-3.2 5.6"></path><path d="M14.8 14.8A3 3 0 019.2 9.2"></path><path d="M3.8 9.3C2.2 10.9 1 12 1 12c.6 3.5 4.5 8 11 8 1.7 0 3.2-.4 4.6-1"></path></svg>';
 function togglePassword(inputId, btn) {
@@ -54,7 +56,9 @@ function togglePassword(inputId, btn) {
     }
 }
 
-// ===== Logo Animation — solo hero (portal/src/shared/hooks/useSoloLogoAnimation.ts) =====
+// ===== Hero logo animation =====
+// Finds the hero SVG parts by ID (with shape-based fallbacks), then animates the pupil,
+// eyelid, and mouth through weighted watch, blink, suspicious, alert, and idle behaviors.
 (function soloLogoAnimation(){
     var CX=50,CY=50,ALTO=24,RADIO=12,LX=16,LY=4;
     function lerp(a,b,t){return a+(b-a)*t;}
@@ -178,7 +182,8 @@ function togglePassword(inputId, btn) {
     window.addEventListener('beforeunload', function(){running=false;});
 })();
 
-// ===== Sanitizers & Validation (portal/src/shared/lib/validation.ts) =====
+// ===== Input normalization and validation =====
+// Sanitizers constrain characters/length during typing; validators decide whether a submitted value is acceptable.
 var nameRegex = /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ\s]{3,30}$/;
 var firstNameRegex = /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ\s]{3,30}$/;
 var lastNameRegex = /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ\s]{3,30}$/;
@@ -201,6 +206,7 @@ function isStrongPassword(password){
     return v.length>=8 && /[a-z]/.test(v) && /[A-Z]/.test(v) && /\d/.test(v) && /[^A-Za-z0-9]/.test(v) && !/\s/.test(v);
 }
 function getPasswordStrength(password){
+    // This score is presentation-only; isStrongPassword() applies the actual registration rule.
     if(!password) return{label:'',percent:0,color:'transparent',level:''};
     var score=0;
     if(password.length>=8) score++;
@@ -265,7 +271,8 @@ function validateForgot(email){
     return{valid:Object.keys(errors).length===0, errors:errors};
 }
 
-// ===== Field helpers (portal classes input-invalid/input-valid) =====
+// ===== Field error and validity presentation =====
+// Keep feedback text and input state classes synchronized with the shared form CSS.
 function setFieldError(inputId, errorId, message){
     var input=document.getElementById(inputId);
     var error=document.getElementById(errorId);
@@ -281,7 +288,8 @@ function clearFieldError(inputId, errorId){
 function markInvalid(inputId, errorId, msg){ setFieldError(inputId,errorId,msg); }
 function markValid(inputId, errorId){ clearFieldError(inputId,errorId); }
 
-// ===== Modal Functions (portal AuthModals ModalShell) =====
+// ===== Authentication modal controls =====
+// Modal names map to the matching *Modal element IDs in index.html.
 var DEMO_EMAIL='admin@somnguard.com';
 var DEMO_PASS='1234';
 
@@ -300,7 +308,7 @@ function openModal(modalName){
         if(modalName==='login') fillDemoCredentials();
         modal.classList.add('active');
         document.body.style.overflow='hidden';
-        // focus first input after animation
+        // Wait for the opening transition before moving keyboard focus into the dialog.
         setTimeout(function(){
             var focusMap={login:'loginEmail',register:'registerFirstName',forgot:'forgotEmail'};
             var id=focusMap[modalName];
@@ -320,7 +328,7 @@ function switchModal(fromModal,toModal){
     closeModal(fromModal);
     setTimeout(function(){ openModal(toModal); }, 180);
 }
-// click outside + ESC
+// Allow dismissal by clicking the backdrop or pressing Escape.
 document.querySelectorAll('.modal').forEach(function(modal){
     modal.addEventListener('click', function(e){
         if(e.target===modal){
@@ -338,7 +346,8 @@ document.addEventListener('keydown', function(e){
     }
 });
 
-// ===== Real-Time Restrictions (portal sanitize) =====
+// ===== Live input sanitizing =====
+// Optional chaining lets this script share helpers with markup where a field may be absent.
 document.getElementById('registerFirstName')?.addEventListener('input', function(e){ e.target.value=sanitizeFirstName(e.target.value); updateRegisterStrength(); liveValidateRegister(); });
 document.getElementById('registerLastName')?.addEventListener('input', function(e){ e.target.value=sanitizeLastName(e.target.value); liveValidateRegister(); });
 document.getElementById('registerEmail')?.addEventListener('input', function(e){ e.target.value=sanitizeEmail(e.target.value); liveValidateRegister(); });
@@ -351,7 +360,7 @@ document.querySelectorAll('input[type="password"]').forEach(function(input){
     input.addEventListener('input', function(e){ e.target.value=sanitizePasswordNoSpaces(e.target.value); });
 });
 
-// strength meter update
+// Recompute the registration password meter from the current field value.
 function updateRegisterStrength(){
     var passEl=document.getElementById('registerPassword');
     var bar=document.getElementById('registerStrength');
@@ -368,7 +377,7 @@ function updateRegisterStrength(){
     label.style.color=s.color;
 }
 
-// live validation helpers (portal touched concept simplified)
+// Live validation only reports errors for fields the user has blurred at least once.
 var registerTouched={};
 ['registerFirstName','registerLastName','registerEmail','registerPhone','registerPassword','registerPasswordConfirm'].forEach(function(id){
     var el=document.getElementById(id);
@@ -418,7 +427,8 @@ function liveValidateLogin(){
     }
 }
 
-// ===== Session (mockup-v2 sin consumo, localStorage) =====
+// ===== Local demo session =====
+// Storage errors are ignored so private browsing or disabled storage does not break the page.
 var SESSION_KEY='somnguard_user';
 function saveSession(user){ try{ localStorage.setItem(SESSION_KEY, JSON.stringify(user)); }catch(e){} }
 function getSession(){ try{ var raw=localStorage.getItem(SESSION_KEY); return raw?JSON.parse(raw):null; }catch(e){return null;} }
@@ -449,7 +459,7 @@ function logout(){
     document.getElementById('registerForm')?.reset();
     document.getElementById('forgotForm')?.reset();
     fillDemoCredentials();
-    // clear validations
+    // Remove stale validation states and messages from all forms.
     ['loginEmail','loginPassword','registerFirstName','registerLastName','registerEmail','registerPhone','registerPassword','registerPasswordConfirm','forgotEmail'].forEach(function(id){
         var input=document.getElementById(id);
         if(input) input.classList.remove('input-invalid','input-valid');
@@ -466,7 +476,7 @@ function logout(){
     });
     registerTouched={};
     loginTouched={};
-    // reset submit buttons text
+    // Restore submit button labels if a prior submission left a loading state behind.
     var lb=document.getElementById('loginBtn'); if(lb){ lb.disabled=false; lb.innerHTML='Iniciar sesión'; }
     var rb=document.getElementById('registerBtn'); if(rb){ rb.disabled=false; rb.innerHTML='Registrarse'; }
     var fb=document.getElementById('forgotBtn'); if(fb){ fb.disabled=false; fb.innerHTML='Enviar enlace'; }
@@ -474,17 +484,18 @@ function logout(){
     window.scrollTo({top:0,behavior:'smooth'});
 }
 
-// ===== Form Handlers (portal sin fetch: simulación offline) =====
+// ===== Offline authentication form flows =====
+// These handlers mimic request/response timing but never call an authentication or email service.
 async function handleLogin(e){
     e.preventDefault();
     var btn=document.getElementById('loginBtn');
     var error=document.getElementById('loginError');
     error.style.display='none'; error.textContent='';
-    // touched all
+    // Show validation feedback for every login field after a submit attempt.
     loginTouched={loginEmail:true,loginPassword:true};
     var email=document.getElementById('loginEmail').value.trim().toLowerCase();
     var password=document.getElementById('loginPassword').value;
-    // sanitiza
+    // Normalize the email before validating or comparing it with the demo account.
     email=sanitizeEmail(email);
     document.getElementById('loginEmail').value=email;
     var res=validateLogin(email,password);
@@ -495,16 +506,16 @@ async function handleLogin(e){
     }
     clearFieldError('loginEmail','loginEmailError');
     clearFieldError('loginPassword','loginPasswordError');
-    // mock credential check (portal consumiría POST /auth/login)
+    // The static demo accepts exactly one hard-coded credential pair.
     if(email!=='admin@somnguard.com' || password!=='1234'){
         error.textContent='Credenciales incorrectas. Usa admin@somnguard.com y 1234.';
         error.style.display='block';
         setFieldError('loginEmail','loginEmailError','');
         setFieldError('loginPassword','loginPasswordError','');
-        // keep message in general error for demo
+        // Keep the credential failure in the form-level message rather than field-specific copy.
         return;
     }
-    // spinner like portal
+    // Simulate a brief pending request state before storing the local session.
     var orig=btn.innerHTML;
     btn.disabled=true;
     btn.innerHTML='<span class="spinner" aria-hidden="true"></span> Validando...';
@@ -519,7 +530,7 @@ async function handleLogin(e){
     btn.disabled=false; btn.innerHTML=orig;
     loginTouched={};
     showToast('¡Bienvenido!','Sesión iniciada correctamente.','success');
-    // mockup v2 fluye directo a admin.html (no mantiene dashboard inline)
+    // The current demo flow opens the admin console instead of the inline public dashboard.
     window.location.href='./admin.html';
 }
 async function handleRegister(e){
@@ -534,12 +545,12 @@ async function handleRegister(e){
     var phone=document.getElementById('registerPhone').value.trim();
     var password=document.getElementById('registerPassword').value;
     var confirm=document.getElementById('registerPasswordConfirm').value;
-    // sanitize like portal
+    // Normalize each field using the same rules as live input handling.
     firstName=sanitizeFirstName(firstName).trim();
     lastName=sanitizeLastName(lastName).trim();
     email=sanitizeEmail(email);
     phone=sanitizePhone(phone).trim();
-    // do not sanitize password beyond spaces
+    // Password policy is enforced by validation; sanitizing only removes spaces and excess length.
     password=sanitizePasswordNoSpaces(password);
     confirm=sanitizePasswordNoSpaces(confirm);
     document.getElementById('registerFirstName').value=firstName;
@@ -559,7 +570,7 @@ async function handleRegister(e){
         updateRegisterStrength();
         return;
     }
-    // clear errors
+    // Clear validation states before presenting the simulated account-creation result.
     ['registerFirstName','registerLastName','registerEmail','registerPhone','registerPassword','registerPasswordConfirm'].forEach(function(id){
         var errId=id+'Error';
         if(id==='registerPasswordConfirm') errId='registerPasswordConfirmError';
@@ -584,7 +595,7 @@ async function handleRegister(e){
     });
     registerTouched={};
     btn.disabled=false; btn.innerHTML=orig;
-    // optional: offer to open login
+    // Reopen login so the visitor can try the fixed demo credentials.
     setTimeout(function(){ openModal('login'); }, 400);
 }
 async function handleForgotPassword(e){
@@ -624,9 +635,10 @@ async function handleForgotPassword(e){
     btn.disabled=false; btn.innerHTML=orig;
 }
 
-// ===== Dashboard Stats (sin fetch, datos mock como portal/dashboard) =====
+// ===== Inline dashboard sample data and canvas charts =====
+// Values below are illustrative and are rendered only if the inline dashboard is shown.
 var dashboardStats={
-    somnolenceWeek:[32,38,29,45,41,36,34], // portal default: [32,38,29,45,41,36,34] (dashboard ui)
+    somnolenceWeek:[32,38,29,45,41,36,34], // Daily alertness values used by the weekly line chart.
     alertsMonth:[4,7,3,5],
     history:[
         {text:'Nivel de somnolencia moderado', date:'Hoy, 10:30', level:'Medio'},
@@ -634,7 +646,7 @@ var dashboardStats={
         {text:'Nivel de somnolencia bajo', date:'Lun, 16:45', level:'Bajo'}
     ]
 };
-// preserve original mockup values if needed: [18,24,20,33,28,16,11] -> unified to portal 32...
+// Legacy mockup values were replaced with the portal's weekly sample series above.
 function getVar(name){ return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
 function resizeCanvas(canvas){
     if(!canvas) return null;
@@ -705,7 +717,8 @@ window.addEventListener('resize', function(){
     if(dashboardSection && !dashboardSection.classList.contains('hidden')) renderDashboardStats();
 });
 
-// ===== Download (portal: /SOMNGUARD_APK_EN_PROCESO.pdf) =====
+// ===== Download placeholder =====
+// Provides the landing-page button response; this repository does not contain an APK file.
 function downloadApp(){
     var pdfPath='./SOMNGUARD_APK_EN_PROCESO.pdf';
     var link=document.createElement('a');
@@ -717,19 +730,20 @@ function downloadApp(){
     showToast('Descarga','SOMNGUARD APK en proceso — se descargó el PDF informativo.','info');
 }
 
-// ===== Restore session (mockup-v2 persistencia) =====
+// ===== Restore local demo session =====
+// Restore header state without automatically redirecting away from the public landing page.
 (function restoreSession(){
     fillDemoCredentials();
     var saved=getSession();
     if(saved && saved.email){
         setHeaderLogged(true);
-        // no auto-redirect para no atrapar "Salir al sitio"
+        // Avoid an automatic redirect so a returning visitor can still use the public page.
     }
-    // ensure dashboard stats ready if shown manually
+    // Keep the optional inline dashboard charts ready if that section is revealed manually.
     try{ renderDashboardStats(); }catch(e){}
 })();
 
-// expose globals for inline handlers
+// Expose functions referenced by inline event handlers in index.html.
 window.openModal=openModal;
 window.closeModal=closeModal;
 window.switchModal=switchModal;

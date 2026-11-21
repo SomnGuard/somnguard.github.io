@@ -1,9 +1,9 @@
-/* SomnGuard Admin — §3 Seguridad: users, roles, permissions, sessions, resets, verifications, login-audit */
+/* Security views: users, roles, permissions, sessions, password resets, email checks, and login audit. */
 'use strict';
 (function () {
   var V = window.SG_VIEWS;
 
-  /* ---------- /admin/users ---------- */
+  /* ---------- User list, filters, pagination, and bulk selection ---------- */
   V.users = function () {
     var S = SG_SEED, st = SG.state, f = st.fUsers;
     var list = S.USERS.filter(function (u) {
@@ -51,7 +51,7 @@
       '<div class="table-footer"><span>' + list.length + ' usuarios · page ' + st.usersPage + '/' + tp + ' (server page/page_size 20·max100)</span><nav class="pagination"><button class="btn btn-secondary btn-sm" ' + (st.usersPage <= 1 ? 'disabled' : '') + ' onclick="SG.state.usersPage--;SG.render()">‹</button><button class="btn btn-secondary btn-sm" ' + (st.usersPage >= tp ? 'disabled' : '') + ' onclick="SG.state.usersPage++;SG.render()">›</button></nav></div></div>');
   };
 
-  /* ---------- /admin/users/:id drawer-page 7 tabs ---------- */
+  /* ---------- User detail view with seven tabs ---------- */
   V.userDetail = function (id) {
     var S = SG_SEED;
     var u = S.USERS.filter(function (x) { return x.id === id; })[0];
@@ -77,7 +77,7 @@
       '', '<section class="panel"><div class="tabs">' + tabs.map(function (l, i) { return '<button class="tab ' + (t === i ? 'active' : '') + '" onclick="SG.state.userTab=' + i + ';SG.render()">' + l + '</button>'; }).join('') + '</div><div class="panel-body">' + body + '</div></section>');
   };
 
-  /* ---------- /admin/roles ---------- */
+  /* ---------- Role summaries and role actions ---------- */
   V.roles = function () {
     var S = SG_SEED;
     return SG.page('Roles', 'Roles', 'Solo 2 roles (seeds). ' + SG.permChip('role.read / role.write'),
@@ -88,7 +88,8 @@
       '</tbody></table></div><div class="table-footer"><span>2 roles · sin borrado físico</span></div></div>');
   };
 
-  /* ---------- /admin/permissions matriz 2×19 ---------- */
+  /* ---------- Demo role-to-feature permission matrix ---------- */
+  // Render the static admin/user capability matrix and its CSV export action.
   V.permissions = function () {
     var S = SG_SEED;
     var rows = S.FEATURES.map(function (f) {
@@ -105,7 +106,8 @@
       '<div class="table-footer"><span>Tablas: module (6) · feature (19, UNIQUE module+code) · role_feature (UNIQUE role+feature) · user_role (UNIQUE parcial vigente)</span></div></div>');
   };
 
-  /* ---------- /admin/sessions / resets / verifications ---------- */
+  /* ---------- Session, password-reset, and email-verification records ---------- */
+  // List sample refresh-token records, including expiry, revocation, and rotation links.
   V.sessions = function () {
     var S = SG_SEED;
     return SG.page('Sesiones', 'Sesiones activas', 'Refresh tokens y rotación. ' + SG.permChip('user.read'),
@@ -116,6 +118,7 @@
       S.SESSIONS.map(function (s) { return '<tr><td><strong>' + s.user + '</strong></td><td><code>' + s.token_hash + '</code></td><td>' + SG.fmtDT(s.created_at) + '</td><td>' + SG.fmtDT(s.expires_at) + '</td><td>' + (s.revoked_at ? SG.fmtDT(s.revoked_at) : '— vigente') + '</td><td>' + SG.esc(s.replaced_by || '—') + '</td><td>' + s.ip + ' · ' + SG.esc(s.device) + '</td><td><button class="btn btn-danger-subtle btn-sm" onclick="SG.toast(\'Revocado is_active=FALSE (sim.)\')">Revocar</button></td></tr>'; }).join('') +
       '</tbody></table></div></div>');
   };
+  // Show password-reset requests and simulated manual-create/invalidate actions.
   V.resets = function () {
     return SG.page('Resets', 'Resets de password', 'Solicitudes de cambio (solo lectura). ' + SG.permChip('user.read'),
       '<button class="btn btn-primary btn-sm" onclick="SG.toast(\'Reset manual creado + email (sim.)\')">Crear reset manual</button>',
@@ -123,6 +126,7 @@
       '<div class="panel"><div class="data-table-wrap"><table class="data-table"><thead><tr><th>user</th><th>created</th><th>expires</th><th>is_used/used_at</th><th>is_active</th><th></th></tr></thead><tbody>' +
       SG_SEED.PASSWORD_RESETS.map(function (r) { return '<tr><td><strong>' + r.user + '</strong></td><td>' + SG.fmtDT(r.created_at) + '</td><td>' + SG.fmtDT(r.expires_at) + '</td><td>' + (r.is_used ? '✅ ' + SG.fmtDT(r.used_at) : '⏳ no usado') + '</td><td>' + (r.is_active ? 'TRUE' : 'FALSE') + '</td><td><button class="btn btn-danger-subtle btn-sm" onclick="SG.toast(\'Invalidado is_active=FALSE (sim.)\')">Invalidar</button></td></tr>'; }).join('') + '</tbody></table></div></div>');
   };
+  // Show email-verification tokens and simulated resend/invalidate actions.
   V.verifications = function () {
     return SG.page('Verificaciones', 'Verificaciones de email', 'Confirmaciones de correo pendientes. ' + SG.permChip('user.read'), '',
       SG.tech('Ficha técnica', 'Al borrar un usuario se borran en cascada.') +
@@ -130,7 +134,8 @@
       SG_SEED.EMAIL_VERIFICATIONS.map(function (r) { return '<tr><td><strong>' + r.user + '</strong></td><td>' + SG.fmtDT(r.created_at) + '</td><td>' + SG.fmtDT(r.expires_at) + '</td><td>' + (r.is_used ? '✅ ' + SG.fmtDT(r.used_at) : '⏳ pendiente') + '</td><td>' + (r.is_active ? 'TRUE' : 'FALSE') + '</td><td><div style="display:flex;gap:6px"><button class="btn btn-secondary btn-sm" onclick="SG.toast(\'Reenviado (sim.)\')">Reenviar</button><button class="btn btn-danger-subtle btn-sm" onclick="SG.toast(\'Invalidado (sim.)\')">Invalidar</button></div></td></tr>'; }).join('') + '</tbody></table></div></div>');
   };
 
-  /* ---------- /admin/login-audit ---------- */
+  /* ---------- Login attempts and outcomes ---------- */
+  // Summarize login outcomes and render the append-only sample audit rows.
   V.loginAudit = function () {
     var S = SG_SEED;
     var ok = S.AUDIT_LOGIN.filter(function (a) { return a.outcome === 'SUCCESS'; }).length;
@@ -146,9 +151,11 @@
       '</tbody></table></div><div class="table-footer"><span>Sin edición (solo INSERT/lectura) · filtros email LIKE, outcome(5), IP, rango</span></div></div>');
   };
 
-  /* ---------- acciones ---------- */
+  /* ---------- Shared security actions exposed through the SGV namespace ---------- */
   var H = window.SGV = window.SGV || {};
+  // Toggle one user's selection in shared state, then rerender the current list.
   H.toggleUserSel = function (id) { var s = SG.state.usersSel; var i = s.indexOf(id); if (i >= 0) s.splice(i, 1); else s.push(id); SG.render(); };
+  // Open the new-user form; submission only displays a simulated creation result.
   H.userCreate = function () {
     SG.openModal('<header class="modal-header"><h2>Nuevo usuario · POST /users</h2><button class="icon-btn" onclick="SG.closeModal()">✕</button></header>' +
       '<div class="modal-body"><div class="alert alert-info">password bcrypt12 + política · 409 DUPLICATE_KEY si email/phone existe · NO devuelve password.</div>' +
@@ -158,9 +165,13 @@
       '<div class="form-field"><label>roles[]</label><select multiple><option selected>user</option><option>admin</option></select></div><div class="form-field"><label>status</label><select><option>USER_PENDING_VERIFICATION</option><option>USER_ACTIVE</option></select></div></div></form></div>' +
       '<footer class="modal-footer"><button class="btn btn-secondary" onclick="SG.closeModal()">Cancelar</button><button class="btn btn-primary" onclick="document.getElementById(\'uform\').requestSubmit()">Crear</button></footer>');
   };
+  // Confirm and simulate a reversible active/suspended status change.
   H.userSuspend = function (id) { SG.confirmModal('Cambiar estado usuario', 'USER_ACTIVE ↔ USER_SUSPENDED [admin] · registra user_status_audit + actor + motivo. Nunca DELETE físico.', 'Confirmar', 'SG.closeModal();SG.toast(\'Estado cambiado (simulado)\')'); };
+  // Confirm and simulate a soft delete that preserves the record for recovery/audit.
   H.userDelete = function (id) { SG.confirmModal('Soft-delete usuario', 'is_active=FALSE · status=USER_SOFT_DELETED · deleted_at=NOW · ventana 30d recuperación · invalida sesiones.', 'Soft-delete', 'SG.closeModal();SG.toast(\'Soft-delete aplicado (simulado)\')'); };
+  // Open the role creation mockup; no role is added to the fixtures.
   H.roleCreate = function () { SG.openModal('<header class="modal-header"><h2>Crear rol · Admin total</h2><button class="icon-btn" onclick="SG.closeModal()">✕</button></header><div class="modal-body"><div class="form-field"><label>code* (snake, inmutable)</label><input placeholder="flota_manager" /></div><div class="form-field"><label>name*</label><input /></div><div class="form-field"><label>description</label><input /></div></div><footer class="modal-footer"><button class="btn btn-secondary" onclick="SG.closeModal()">Cancelar</button><button class="btn btn-primary" onclick="SG.closeModal();SG.toast(\'Rol creado (simulado)\')">Crear</button></footer>'); };
+  // Display the selected login audit record as formatted sample JSON.
   H.auditPayload = function (id) {
     var a = SG_SEED.AUDIT_LOGIN.filter(function (x) { return x.id === id; })[0]; if (!a) return;
     SG.openModal('<header class="modal-header"><h2>Detalle auditoría #' + a.id + ' (mock)</h2><button class="icon-btn" onclick="SG.closeModal()">✕</button></header><div class="modal-body"><div style="margin-bottom:10px">' + SG.outcomeBadge(a.outcome) + '</div><dl class="detail-grid"><div class="detail-item"><dt>email_attempted</dt><dd>' + SG.esc(a.email_attempted) + '</dd></div><div class="detail-item"><dt>user_id</dt><dd>' + SG.esc(a.user || 'NULL') + '</dd></div><div class="detail-item"><dt>IP / UA</dt><dd>' + a.ip + ' · ' + SG.esc(a.ua) + '</dd></div></dl><h3>Payload</h3><pre class="code-view">' + SG.esc(JSON.stringify(a)) + '</pre></div><footer class="modal-footer"><button class="btn btn-primary" onclick="SG.closeModal()">Cerrar</button></footer>', true);

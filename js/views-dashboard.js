@@ -1,14 +1,16 @@
-/* SomnGuard Admin — §2 Dashboard Admin (/admin/dashboard, analytics.read) */
+/* Admin overview: sample KPIs, event activity, category distribution, and recent security activity. */
 'use strict';
 (function () {
   var V = window.SG_VIEWS;
 
+  // Scale a compact set of values into decorative spark bars and optional warning colors.
   function spark(vals, hot) {
     var mx = Math.max.apply(null, vals.concat([1]));
     return '<div class="spark">' + vals.map(function (v) {
       return '<i class="' + (hot && v >= mx * 0.8 ? 'hot' : (v >= mx * 0.55 ? 'warm' : '')) + '" style="height:' + Math.max(8, Math.round(v / mx * 100)) + '%"></i>';
     }).join('') + '</div>';
   }
+  // Render the daily sample as stacked bars for critical, high, and remaining events.
   function bars30() {
     var S = SG_SEED;
     return '<div class="bars">' + S.METRICS_DAILY.map(function (m) {
@@ -19,6 +21,7 @@
     }).join('') + '</div>';
   }
 
+  // Build the admin overview from the fixed fixture arrays; no metrics API is called.
   V.dashboard = function () {
     var S = SG_SEED;
     var total = S.DEVICES.length;

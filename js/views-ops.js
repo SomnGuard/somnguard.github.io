@@ -1,9 +1,10 @@
-/* SomnGuard Admin — §7 Monitoreo · §8 Analítica · §9 Auditoría/Observabilidad/Settings */
+/* Operations views: notifications, analytics, reports, audit, observability, and settings. */
 'use strict';
 (function () {
   var V = window.SG_VIEWS, H = window.SGV;
 
-  /* ================= §7 NOTIFICATIONS ================= */
+  /* ================= Notifications and delivery lifecycle ================= */
+  // Filter the sample delivery queue by status or matching title, user, and message text.
   V.notifications = function () {
     var S = SG_SEED, st = SG.state;
     var list = S.NOTIFICATIONS.filter(function (n) {
@@ -25,6 +26,7 @@
       list.map(function (n) { return '<tr><td><strong>' + n.user + '</strong></td><td><a href="#/admin/events/' + n.event + '"><code>' + n.event.slice(0, 8) + '…</code></a></td><td><strong>' + SG.esc(n.title) + '</strong><div style="font-size:11px;color:var(--text-muted)">' + SG.esc(SG.trunc(n.message, 60)) + '</div></td><td><code>' + n.channel + '</code></td><td>' + SG.notBadge(n.status) + '</td><td style="font-size:11.5px">sent ' + SG.fmtDT(n.sent_at) + '<br/>del ' + SG.fmtDT(n.delivered_at) + '<br/>read ' + SG.fmtDT(n.read_at) + '</td><td>' + n.retry + '/3' + (n.retry ? ' 🔴' : '') + '</td><td style="color:#ffa9b3">' + SG.esc(n.error || '—') + '</td><td><div style="display:flex;gap:6px"><button class="btn btn-secondary btn-sm" onclick="SGV.notDetail(\'' + n.id + '\')">Ver</button><button class="btn btn-secondary btn-sm" onclick="SG.toast(\'Reintento retry++ max3 exponencial (sim.)\')">Reintentar</button></div></td></tr>'; }).join('') + '</tbody></table></div></div>' +
       '<div class="panel" style="margin-top:14px"><div class="panel-header"><div><h2 class="panel-title">Plantillas por event_type+severity (Should · admin gestiona)</h2><p class="panel-subtitle">Sección propuesta — no en DB aún</p></div><span class="chip">TODO</span></div><div class="data-table-wrap"><table class="data-table"><thead><tr><th>evento</th><th>título</th><th>channel</th></tr></thead><tbody>' + S.NOTIF_TEMPLATES.map(function (t) { return '<tr><td><code>' + t.event + '</code></td><td>' + SG.esc(t.title) + '</td><td>' + t.channel + '</td></tr>'; }).join('') + '</tbody></table></div></div>');
   };
+  // Open a notification drawer with delivery steps, retry count, and error details.
   H.notDetail = function (id) {
     var n = SG_SEED.NOTIFICATIONS.filter(function (x) { return x.id === id; })[0]; if (!n) return;
     SG.openDrawer('<button class="btn btn-ghost btn-sm" onclick="SG.closeDrawer()">✕ Cerrar</button><h2>' + SG.esc(n.title) + '</h2><p>' + SG.notBadge(n.status) + ' <code>' + n.channel + '</code></p>' +
@@ -34,7 +36,8 @@
   };
   H.notSend = function () { SG.openModal('<header class="modal-header"><h2>Envío manual · notification.send (propuesto)</h2><button class="icon-btn" onclick="SG.closeModal()">✕</button></header><div class="modal-body"><div class="form-field"><label>user*</label><select><option>laura.pineda@somnguard.com</option><option>andres.rios@somnguard.com</option></select></div><div class="form-field"><label>title*</label><input placeholder="Prueba operativa" /></div><div class="form-field"><label>message*</label><textarea></textarea></div><div class="form-field"><label>channel*</label><select><option>push</option><option>email</option><option>in_app</option></select></div></div><footer class="modal-footer"><button class="btn btn-secondary" onclick="SG.closeModal()">Cancelar</button><button class="btn btn-primary" onclick="SG.closeModal();SG.toast(\'Notificación encolada PENDING (sim.)\')">Enviar</button></footer>'); };
 
-  /* ================= §8 ANALYTICS ================= */
+  /* ================= Event analytics and report mockups ================= */
+  // Render the event timeline with related event, category, severity, and evidence data.
   V.timeline = function () {
     var S = SG_SEED;
     return SG.page('Analytics', 'Timeline analítica (MV)', 'Eventos ya cruzados con catálogos. ' + SG.permChip('analytics.read'),
@@ -43,6 +46,7 @@
       '<div class="panel"><div class="data-table-wrap"><table class="data-table"><thead><tr><th>occurred_at</th><th>event_id</th><th>device/serial</th><th>type code/name</th><th>cat</th><th>sev/prio</th><th>offline</th><th>status</th><th>evidencia</th></tr></thead><tbody>' +
       S.EVENTS.map(function (e) { var ev = S.EVIDENCES.filter(function (x) { return x.event === e.id; })[0]; return '<tr><td>' + SG.fmtDT(e.occurred_at) + '</td><td><a href="#/admin/events/' + e.id + '"><code>' + e.id.slice(0, 8) + '…</code></a></td><td><code>' + e.serial + '</code></td><td><code>' + e.type + '</code> ' + SG.esc(e.type_name) + '</td><td>' + SG.catChip(e.category) + '</td><td>' + SG.sevBadge(e.severity) + '</td><td>' + (e.offline ? 'sí' : 'no') + '</td><td>' + SG.evBadge(e.status) + '</td><td>' + (ev ? '<code>' + ev.media + '</code>' : 'NULL') + '</td></tr>'; }).join('') + '</tbody></table></div></div>');
   };
+  // Aggregate the seven daily fixture rows into totals and stacked chart segments.
   V.metrics = function () {
     var S = SG_SEED;
     var tot = S.METRICS_DAILY.reduce(function (a, m) { return a + m.total; }, 0);
@@ -55,6 +59,7 @@
       '<div class="charts-grid"><div class="chart-card"><h3>Barras apiladas día × severity</h3><p>Por día y severidad</p><div class="bars">' + S.METRICS_DAILY.map(function (m) { return '<div class="bar"><div class="seg" style="height:' + m.critical / 32 * 100 + '%;background:#ef5a6c"></div><div class="seg" style="height:' + m.high / 32 * 100 + '%;background:#f2a154"></div><div class="seg" style="height:' + (m.total - m.critical - m.high) / 32 * 100 + '%;background:rgba(0,200,200,.55)"></div><b>' + m.date.slice(5) + '</b></div>'; }).join('') + '</div></div>' +
       '<div class="chart-card"><h3>Ranking device/user</h3><p>event/critical por asignación vigente</p><div class="donut-row"><span style="min-width:130px">SG-2026-0001</span><span class="track"><i style="width:80%;background:#ef5a6c"></i></span><b>5/1</b></div><div class="donut-row"><span style="min-width:130px">SG-2026-0002</span><span class="track"><i style="width:55%;background:#f2a154"></i></span><b>4/0</b></div><div class="donut-row"><span style="min-width:130px">SG-2026-0003</span><span class="track"><i style="width:40%;background:#6c90f0"></i></span><b>3/0</b></div><h3 style="margin-top:10px">Heatmap category × severity</h3><p>SOMNOLENCE×critical · DISTRACTION×high concentran riesgo nocturno</p></div></div>');
   };
+  // List sample reports; generation, deletion, AI summary, and downloads are mock actions.
   V.reports = function () {
     if (!SG.can('analytics.report') && SG.state.role !== 'admin') return SG.guardBlock('analytics.report');
     var S = SG_SEED;
@@ -64,12 +69,14 @@
       '<div class="panel"><div class="data-table-wrap"><table class="data-table"><thead><tr><th>id</th><th>título</th><th>periodo</th><th>estado</th><th>by</th><th>created</th><th>tamaño</th><th></th></tr></thead><tbody>' +
       S.REPORTS.map(function (r) { return '<tr><td><code>' + r.id + '</code></td><td><strong>' + SG.esc(r.title) + '</strong></td><td>' + r.period + '</td><td>' + (r.status === 'Listo' ? '<span class="status-badge status-success">● Listo</span>' : '<span class="status-badge status-warning">● Generando</span>') + '</td><td>' + r.by + '</td><td>' + SG.fmtDT(r.created_at) + '</td><td>' + r.size + '</td><td><div style="display:flex;gap:6px">' + (r.status === 'Listo' ? '<button class="btn btn-secondary btn-sm" onclick="SG.toast(\'Descarga attachment/inline (sim.)\')">Descargar</button>' : '<span class="chip">202 Accepted…</span>') + '<button class="btn btn-danger-subtle btn-sm" onclick="SG.toast(\'Reporte eliminado (sim.)\')">Eliminar</button></div></td></tr>'; }).join('') + '</tbody></table></div></div>');
   };
+  // Open a static AI-summary mockup for a selected period and optional device/user.
   H.aiSummary = function () {
     SG.openModal('<header class="modal-header"><h2>Resumen IA · POST /analytics/summary</h2><button class="icon-btn" onclick="SG.closeModal()">✕</button></header><div class="modal-body"><div class="form-field"><label>periodo</label><select><option>7d</option><option>30d</option><option>90d</option></select></div><div class="form-field"><label>device/user (opcional)</label><input placeholder="SG-2026-0001 / laura@…" /></div><button class="btn btn-primary" onclick="document.getElementById(\'aiOut\').style.display=\'block\';SG.toast(\'LLM generado + cache 1h user+periodo (sim.)\')">Generar</button><div id="aiOut" style="display:none;margin-top:12px"><div class="alert alert-success"><b>Patrones:</b> microsueños 02:00-03:00 en SG-2026-0001 (2 críticas) · <b>Tendencia:</b> distracción alta +40% 7d · <b>Conclusión:</b> reforzar descanso nocturno y bloqueo de teléfono.</div><div style="display:flex;gap:8px"><button class="btn btn-secondary btn-sm" onclick="SG.copyTxt(\'Resumen IA SomnGuard 7d\')">Copiar</button><button class="btn btn-secondary btn-sm" onclick="SG.toast(\'Regenerado (sim.)\')">Regenerar</button><button class="btn btn-secondary btn-sm" onclick="SG.toast(\'Incluido en reporte (sim.)\')">Incluir en reporte</button></div></div></div>');
   };
   H.repCreate = function () { SG.openModal('<header class="modal-header"><h2>Nuevo reporte · POST /reports (async)</h2><button class="icon-btn" onclick="SG.closeModal()">✕</button></header><div class="modal-body"><div class="form-field"><label>título*</label><input value="Riesgo flota 7d" /></div><div class="form-field"><label>periodo*</label><input value="2026-09-02..2026-09-09" /></div><div class="form-field"><label>devices</label><input placeholder="todos / SG-2026-0001" /></div><label style="font-size:13px"><input type="checkbox" checked /> timeline + métricas + IA + thumbnails evidencia</label><div class="form-field"><label>formato</label><select><option>PDF</option><option>HTML</option></select></div></div><footer class="modal-footer"><button class="btn btn-secondary" onclick="SG.closeModal()">Cancelar</button><button class="btn btn-primary" onclick="SG.closeModal();SG.toast(\'Reporte encolado 202 Accepted (sim.)\')">Generar</button></footer>'); };
 
-  /* ================= §9 AUDIT / OBSERVABILITY / SETTINGS ================= */
+  /* ================= Cross-entity audit, platform health, and settings ================= */
+  // Switch among audit datasets without modifying the sample records.
   V.audit = function () {
     var S = SG_SEED, t = SG.state.auditTab;
     var tabs = [['logins', 'Logins'], ['users', 'Usuarios'], ['devices', 'Devices'], ['events', 'Eventos'], ['configs', 'Configs'], ['notifications', 'Notifs'], ['provisioning', 'Provisioning'], ['versions', 'Versiones config']];
@@ -87,6 +94,7 @@
       '<section class="panel"><div class="tabs">' + tabs.map(function (x) { return '<button class="tab ' + (t === x[0] ? 'active' : '') + '" onclick="SG.state.auditTab=\'' + x[0] + '\';SG.render()">' + x[1] + '</button>'; }).join('') + '</div><div class="panel-body"><form class="card filters" onsubmit="return false" style="grid-template-columns:1fr 1fr 1fr auto"><div class="form-field"><label>entidad_id / actor</label><input placeholder="uuid / email" /></div><div class="form-field"><label>to_status / action</label><input placeholder="DEVICE_SUSPENDED / USED" /></div><div class="form-field"><label>rango fecha</label><input type="date" /></div><button class="btn btn-secondary" onclick="SG.toast(\'Filtros aplicados (sim.)\')">Filtrar</button></form>' + (body || '<p style="color:var(--text-muted)">Sin registros en esta pestaña (mock).</p>') + '</div></section>');
   };
 
+  // Present illustrative service health, log lines, SLOs, dashboards, and incident notes.
   V.observability = function () {
     return SG.page('Observabilidad', 'Observabilidad técnica (Admin ops)', 'Salud de la plataforma y diagnóstico. ' + SG.permChip('audit.read'),
       '<a class="btn btn-secondary btn-sm" href="javascript:SG.toast(\'Grafana embed (sim.)\')">Abrir Grafana</a>',
@@ -97,6 +105,7 @@
       '<div class="alert alert-info">SLO chips (NFR): alerta local &lt;1s · &lt;2s/frame · arranque &lt;60s · &lt;10k users escalable · ≥99% mensual.</div>');
   };
 
+  // Render the proposed retention/rate-limit settings as a read-only table.
   V.settings = function () {
     return SG.page('Settings', 'Settings (propuesto)', 'Límites y retenciones (solo lectura). ' + SG.permChip('catalog.read'),
       '', '<div class="panel"><div class="data-table-wrap"><table class="data-table"><thead><tr><th>clave</th><th>valor vigente</th><th>propuesta</th></tr></thead><tbody>' +

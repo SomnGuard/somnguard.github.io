@@ -10,6 +10,7 @@
   <div class="app-shell">
     <a class="sr-only" href="#main-content">Saltar al contenido</a>
 
+    <!-- Global shell header: navigation controls, demo role switch, theme, notifications, and account menu. -->
     <header class="topbar">
       <div class="topbar-start">
         <button class="icon-btn" data-mobile-nav onclick="SG.toggleMobileNav(true)" aria-label="Abrir navegación">
@@ -56,6 +57,7 @@
       </div>
     </header>
 
+    <!-- Hash links are grouped by admin module; admin-core.js updates the active route state. -->
     <aside class="sidebar" aria-label="Navegación principal">
       <div class="nav-group" data-group="dashboard">
         <p class="sidebar-label">Dashboard</p>
@@ -154,17 +156,20 @@
     </aside>
     <button class="sidebar-backdrop" aria-label="Cerrar navegación" onclick="SG.toggleMobileNav(false)"></button>
 
+    <!-- The router replaces #app with the selected view and refreshes the shared footer. -->
     <main class="main-area" id="main-content">
-      <div class="content" id="app"><!-- render por JS --></div>
+      <div class="content" id="app"><!-- View content is rendered here by admin-core.js. --></div>
       <footer class="app-foot" id="appFoot"></footer>
     </main>
   </div>
 
+  <!-- Shared mount points used by dynamically rendered dialogs, toasts, drawers, and global search. -->
   <div id="modal-root"></div>
   <div id="toast-root"></div>
   <div id="drawer-root"></div>
   <div id="cmdk-root"></div>
 
+  <!-- Load fixtures and router before view modules so their shared globals are available. -->
   <script src="./js/seed.js"></script>
   <script src="./js/admin-core.js"></script>
   <script src="./js/views-dashboard.js"></script>

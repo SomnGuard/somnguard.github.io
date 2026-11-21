@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="./css/styles.css"/>
 </head>
 <body>
-    <!-- Header (portal: logo estático; mockup conserva Ir a Admin sin consumo) -->
+    <!-- Public header: the logo stays static while auth controls switch with the local demo session. -->
     <header class="header">
         <div class="logo-header">
             <svg viewBox="0 0 100 112" fill="none" aria-hidden="true">
@@ -31,7 +31,7 @@
         </div>
     </header>
 
-    <!-- Hero Section (portal: id heroLogo solo animado, header estático) -->
+    <!-- Landing hero: heroLogo is animated by app.js; the header logo is intentionally static. -->
     <section class="hero">
         <div class="hero-content">
             <div class="hero-left">
@@ -75,7 +75,7 @@
         </div>
     </section>
 
-    <!-- Dashboard (inline como portal/src/features/dashboard, oculto hasta login salvo redirect a admin) -->
+    <!-- Inline dashboard markup retained for the public mockup; the current login flow redirects to admin.html. -->
     <section id="dashboardSection" class="dashboard hidden">
         <div class="dashboard-container">
             <aside class="dashboard-sidebar">
@@ -149,7 +149,7 @@
         </div>
     </section>
 
-    <!-- Modal Login (portal/src/features/auth/ui/AuthModals — LoginModal) -->
+    <!-- Login dialog: the form submits to the local demo credential check in app.js. -->
     <div id="loginModal" class="modal" role="dialog" aria-modal="true" aria-label="Iniciar sesión">
         <div class="modal-content">
             <button class="modal-close" onclick="closeModal('login')" aria-label="Cerrar modal">×</button>
@@ -201,7 +201,7 @@
         </div>
     </div>
 
-    <!-- Modal Register (portal: 6 campos + phone + strength + toggle) -->
+    <!-- Registration dialog: six fields plus phone, password strength, and visibility toggles. -->
     <div id="registerModal" class="modal" role="dialog" aria-modal="true" aria-label="Registrarse">
         <div class="modal-content">
             <button class="modal-close" onclick="closeModal('register')" aria-label="Cerrar modal">×</button>
@@ -281,7 +281,7 @@
         </div>
     </div>
 
-    <!-- Modal Forgot Password (portal) -->
+    <!-- Password recovery dialog: validates input and displays a generic simulated response. -->
     <div id="forgotModal" class="modal" role="dialog" aria-modal="true" aria-label="Recuperar contraseña">
         <div class="modal-content">
             <button class="modal-close" onclick="closeModal('forgot')" aria-label="Cerrar modal">×</button>
@@ -317,7 +317,7 @@
         </div>
     </div>
 
-    <!-- Footer (portal/src/shared/ui/Footer) -->
+    <!-- Public footer with brand information and placeholder legal/contact links. -->
     <footer class="footer">
         <div class="footer-inner">
             <div class="footer-brand">

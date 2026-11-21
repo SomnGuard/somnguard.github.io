@@ -1,20 +1,18 @@
 /* ============================================================================
- * SomnGuard Admin — seed.js
- * Datos literales 1:1 de somnguard-db (02_dml/00_inserts 001..012) + API + docs.
- * Corrige errores del mockup v1:
- *  - v1 tenia 17 features y matriz user incorrecta -> aqui 19 + user correcto (6).
- *  - v1 media video 10MB -> aqui 50MB (003).
- *  - v1 solo 6 sonidos / 6 tipos evento -> aqui 9 AS + 18 EV completos.
- *  - v1 sin claim_code / provisioning tokens -> aqui CLM- + tokens + audit.
- *  - v1 sin notifications / analytics MVs / status_transition -> aqui incluidos.
- * Todo es estatico (sin backend). Los "secretos" solo se muestran 1 vez al crear.
+ * SomnGuard admin fixtures, exposed as the global SG_SEED object.
+ * The records mirror the database/API concepts used by the admin mockup.
+ * The current sample includes nineteen features, six user-role features, nine sounds,
+ * eighteen event types, claim codes, provisioning tokens, notifications, analytics, and transitions.
+ * All records are static and stay in memory; there is no backend or database connection.
+ * Any secret-like values in this demo are illustrative and must never be treated as credentials.
  * ========================================================================== */
 'use strict';
 
 var SG_SEED = (function () {
+  // Sentinel actor ID used for records created by the system in the sample data.
   var SYS = '00000000-0000-0000-0000-000000000000';
 
-  /* ---- 010 modules (6) ---- */
+  /* Authorization vocabulary: six feature modules. */
   var MODULES = [
     { code: 'security', name: 'Seguridad', description: 'Autenticacion, autorizacion y auditoria' },
     { code: 'device_management', name: 'Gestion de Dispositivos', description: 'Registro, asignacion y configuracion de dispositivos' },
@@ -24,7 +22,7 @@ var SG_SEED = (function () {
     { code: 'parameterization', name: 'Parametrizacion', description: 'Catalogos configurables del sistema' }
   ];
 
-  /* ---- 011 features (19) formato module.code.code ---- */
+  /* Nineteen capabilities, keyed by stable module and feature codes. */
   var FEATURES = [
     { module: 'security', code: 'user.read', name: 'Leer usuarios', desc: 'Ver lista y detalles de usuarios' },
     { module: 'security', code: 'user.write', name: 'Escribir usuarios', desc: 'Crear, actualizar, eliminar usuarios' },
@@ -48,7 +46,7 @@ var SG_SEED = (function () {
   ];
 
   var ALL_19 = FEATURES.map(function (f) { return f.code; });
-  /* 012: admin = CROSS JOIN (19). user = 6 exactos. */
+  /* Admin receives all capabilities; the sample user role receives exactly six. */
   var USER_6 = ['user.read', 'device.read', 'device.claim', 'event.read', 'notification.read', 'analytics.read'];
   var MATRIX = { admin: ALL_19.slice(), user: USER_6.slice() };
 
@@ -57,7 +55,7 @@ var SG_SEED = (function () {
     { code: 'user', name: 'Usuario', description: 'Acceso estandar al sistema', features: 6, users: 6 }
   ];
 
-  /* ---- 009 roles + usuarios demo (8) ---- */
+  /* Demo roles, eight account profiles, role assignments, and auth history. */
   var USERS = [
     { id: 'a1b2c3d4-0001-4001-8001-000000000001', first_name: 'Admin', last_name: 'SomnGuard', email: 'admin@somnguard.com', phone: '+57 601 555 0100', roles: ['admin'], status: 'USER_ACTIVE', status_category: 'ACTIVE', is_active: true, email_verified_at: '2026-01-10T10:00:00', last_login_at: '2026-09-08T08:42:00', failed_attempts: 0, locked_until: null, devices: 0, created_at: '2026-01-10T10:00:00', created_by: SYS },
     { id: 'a1b2c3d4-0002-4002-8002-000000000002', first_name: 'Carolina', last_name: 'Mendoza', email: 'carolina.mendoza@somnguard.com', phone: '+57 310 555 0101', roles: ['user'], status: 'USER_ACTIVE', status_category: 'ACTIVE', is_active: true, email_verified_at: '2026-02-14T09:30:00', last_login_at: '2026-09-07T22:10:00', failed_attempts: 0, locked_until: null, devices: 1, created_at: '2026-02-14T09:30:00', created_by: SYS },
@@ -111,7 +109,7 @@ var SG_SEED = (function () {
     { id: 110, attempted_at: '2026-09-08T07:30:00', email_attempted: 'carolina.mendoza@somnguard.com', user: 'carolina.mendoza@somnguard.com', outcome: 'SUCCESS', ip: '192.168.1.23', ua: 'SomnGuard App Android 13' }
   ];
 
-  /* ---- 001..004 catalogos ---- */
+  /* Configurable event categories, severity levels, media limits, and alert sounds. */
   var CATEGORIES = [
     { code: 'SOMNOLENCE', name: 'Somnolencia', description: 'Eventos relacionados con somnolencia y fatiga del conductor', sort_order: 10, is_active: true },
     { code: 'DISTRACTION', name: 'Distraccion', description: 'Eventos relacionados con distraccion del conductor', sort_order: 20, is_active: true },
@@ -139,7 +137,7 @@ var SG_SEED = (function () {
     { code: 'AS-08', description: 'Confirmacion inicio', frequency_hz: 600, duration_ms: 300, repetitions: 1, pattern_type: 'beep', interval_ms: null, is_active: true },
     { code: 'AS-09', description: 'Error sistema', frequency_hz: 1000, duration_ms: 500, repetitions: 2, pattern_type: 'escalating', interval_ms: 200, is_active: true }
   ];
-  /* ---- 005 event types (18) ---- */
+  /* Eighteen event definitions link a category, severity, sound, threshold, and version. */
   var EVENT_TYPES = [
     { code: 'EV-SOM-01', name: 'Parpadeo anomalo', category: 'SOMNOLENCE', severity: 'info', sound: 'AS-01', threshold: { blink_rate_max: 25, blink_rate_min: 5, window_sec: 15 }, status: 'PUBLISHED', category_status: 'ACTIVE', version: 3, is_active: true },
     { code: 'EV-SOM-02', name: 'Cierre prolongado ojos', category: 'SOMNOLENCE', severity: 'warning', sound: 'AS-02', threshold: { eye_closed_min_sec: 2 }, status: 'PUBLISHED', category_status: 'ACTIVE', version: 5, is_active: true },
@@ -161,7 +159,7 @@ var SG_SEED = (function () {
     { code: 'EV-SYS-06', name: 'Almacenamiento casi lleno', category: 'SYSTEM', severity: 'warning', sound: 'AS-09', threshold: { usage_pct_min: 90 }, status: 'DRAFT', category_status: 'PENDING', version: 1, is_active: true }
   ];
 
-  /* ---- 006/007/008 status ---- */
+  /* Shared status categories, entity-specific statuses, and allowed transitions. */
   var STATUS_CATEGORIES = [
     { code: 'ACTIVE', name: 'Activo', description: 'Entidad operativa y funcional', sort_order: 10, is_final: false },
     { code: 'INACTIVE', name: 'Inactivo', description: 'Entidad existente pero no operativa', sort_order: 20, is_final: false },
@@ -222,7 +220,7 @@ var SG_SEED = (function () {
     { from: 'NOTIFICATION_PENDING', to: 'NOTIFICATION_FAILED', roles: ['system'], desc: 'Error antes de enviar' }
   ];
 
-  /* ---- devices (con claim_code CLM- + provisioning) ---- */
+  /* Device inventory, assignment history, configuration snapshots, and provisioning. */
   var DEVICES = [
     { id: 'd-001', serial: 'SG-2026-0001', claim_code: 'CLM-A1B2C3D4E5F6', status: 'DEVICE_ACTIVE', category: 'ACTIVE', is_active: true, firmware: '2.4.1', user: 'laura.pineda@somnguard.com', heartbeat: '2026-09-09T02:18:00', sync: '2026-09-09T02:17:00', config_pull: '2026-09-09T02:00:00', ip: '192.168.10.21', claimed_at: '2026-08-01T08:05:00', prov: 'manual', created_at: '2026-07-20T10:00:00', created_by: 'admin@somnguard.com', version: 4 },
     { id: 'd-002', serial: 'SG-2026-0002', claim_code: 'CLM-B2C3D4E5F6A7', status: 'DEVICE_ACTIVE', category: 'ACTIVE', is_active: true, firmware: '2.4.1', user: 'andres.rios@somnguard.com', heartbeat: '2026-09-09T02:15:00', sync: '2026-09-09T02:14:00', config_pull: '2026-09-08T22:00:00', ip: '192.168.10.22', claimed_at: '2026-08-10T09:05:00', prov: 'tok-001', created_at: '2026-07-21T10:00:00', created_by: 'admin@somnguard.com', version: 3 },
@@ -264,7 +262,7 @@ var SG_SEED = (function () {
     { created_at: '2026-09-01T10:00:00', token: 'tok-000', action: 'REVOKED', device: null, actor: 'admin@somnguard.com', ip: '192.168.1.10' }
   ];
 
-  /* ---- telemetry ---- */
+  /* Telemetry records link devices to event definitions, evidence, and alerts. */
   var EVENTS = [
     { id: '0193f5a1-0001-7001-8001-000000000001', serial: 'SG-2026-0001', type: 'EV-SOM-05', type_name: 'Microsueno detectado', category: 'SOMNOLENCE', severity: 'critical', sound: 'AS-04', occurred_at: '2026-09-09T02:11:03', offline: false, status: 'EVENT_ANALYZED', evidence: true, meta: { confidence: 0.94, eye_closed_sec: 3.4 } },
     { id: '0193f5a1-0002-7002-8002-000000000002', serial: 'SG-2026-0001', type: 'EV-SOM-02', type_name: 'Cierre prolongado ojos', category: 'SOMNOLENCE', severity: 'warning', sound: 'AS-02', occurred_at: '2026-09-09T01:58:11', offline: false, status: 'EVENT_SYNCHRONIZED', evidence: true, meta: { confidence: 0.88, eye_closed_sec: 2.2 } },
@@ -295,7 +293,7 @@ var SG_SEED = (function () {
     { id: 'al-0006', event: '0193f5a1-0010-7010-8010-000000000010', serial: 'SG-2026-0003', severity: 'high', sound: 'AS-03', triggered_at: '2026-09-08T05:10:01' }
   ];
 
-  /* ---- monitoring notifications ---- */
+  /* Notification delivery examples and proposed event/severity templates. */
   var NOTIFICATIONS = [
     { id: 'n-001', user: 'laura.pineda@somnguard.com', event: '0193f5a1-0001-7001-8001-000000000001', title: 'Microsueno detectado (critico)', message: 'SG-2026-0001 detecto microsueno a las 02:11. Revise al conductor.', channel: 'push', status: 'NOTIFICATION_DELIVERED', sent_at: '2026-09-09T02:11:05', delivered_at: '2026-09-09T02:11:08', read_at: null, retry: 0, error: null },
     { id: 'n-002', user: 'andres.rios@somnguard.com', event: '0193f5a1-0003-7003-8003-000000000003', title: 'Uso prolongado de telefono', message: 'SG-2026-0002: telefono > 5s.', channel: 'push', status: 'NOTIFICATION_READ', sent_at: '2026-09-09T01:35:46', delivered_at: '2026-09-09T01:35:50', read_at: '2026-09-09T01:40:00', retry: 0, error: null },
@@ -309,7 +307,7 @@ var SG_SEED = (function () {
     { event: 'EV-CIN-01/02', title: '{serial} cinturon', channel: 'in_app' }
   ];
 
-  /* ---- analytics MVs (muestra 7d) ---- */
+  /* Seven-day aggregate sample and report status examples. */
   var METRICS_DAILY = [
     { date: '2026-09-03', total: 18, critical: 1, high: 3 },
     { date: '2026-09-04', total: 22, critical: 0, high: 4 },
@@ -324,7 +322,7 @@ var SG_SEED = (function () {
     { id: 'rep-002', title: 'Criticos por conductor', period: '2026-08-09..2026-09-09', status: 'Generando', by: 'admin@somnguard.com', created_at: '2026-09-09T02:00:00', size: '—' }
   ];
 
-  /* ---- auditoria transversal ---- */
+  /* Cross-entity status changes with actor, timestamp, and reason. */
   var STATUS_AUDIT = [
     { entity: 'device', ref: 'SG-2026-0001', from: 'DEVICE_OFFLINE', to: 'DEVICE_ACTIVE', by: 'system', at: '2026-09-09T02:00:00', reason: 'Heartbeat recibido' },
     { entity: 'device', ref: 'SG-2026-0004', from: 'DEVICE_ACTIVE', to: 'DEVICE_SUSPENDED', by: 'admin@somnguard.com', at: '2026-09-07T18:45:00', reason: 'Manipulacion reportada' },

@@ -1,9 +1,11 @@
+/* Public landing page, authentication dialog, optional user dashboard, and shared responsive theme. */
 * {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
 }
 
+/* Color and shape tokens shared by the public-page components below. */
 :root {
   --bg-primary: #09111f;
   --bg-surface: #0c1b2e;
@@ -465,7 +467,7 @@ body {
   text-align: right;
 }
 
-/* Register form grid — 2 col en PC, 1 col en móvil */
+/* Registration name fields use two columns on wide screens and collapse on mobile. */
 .register-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -477,7 +479,7 @@ body {
   margin-bottom: 0;
 }
 
-/* OTP 6 dígitos — verificación email */
+/* Six-character one-time-code layout reserved for email verification screens. */
 .otp-grid {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
@@ -751,7 +753,7 @@ body {
 }
 .demo-hint strong { color: var(--accent); }
 
-/* ========== Responsive total — PC / Tablet / Móvil ========== */
+/* Responsive layout adjustments for desktop, tablet, and mobile viewports. */
 @media (max-width: 1200px) {
   .hero-content { gap: 40px; }
   .dashboard-container { max-width: 1000px; gap: 20px; }
@@ -867,7 +869,7 @@ body {
   .verify-page { padding: 72px 20px 24px; }
 }
 
-/* Verify full screen (portal/src/styles/globals.css) */
+/* Full-screen email-verification styles retained for the related portal flow. */
 .verify-page {
   min-height: 100vh;
   display: flex;
@@ -922,7 +924,7 @@ body {
   overflow-wrap: anywhere;
 }
 
-/* Footer — SomnGuard (portal) */
+/* Public SomnGuard footer and legal/contact link layout. */
 .footer {
   background: var(--bg-surface);
   border-top: 1px solid var(--border);

@@ -1,17 +1,19 @@
 /* ============================================================================
- * SomnGuard Admin — admin-core.js
- * §1 Shell global: guards, sesiones demo, errores envelope, componentes UI.
- * Convencion: security.module.code nunca kebab (telemetry, device_management…).
+ * SomnGuard admin console: shared application shell and router.
+ * Provides feature guards, demo roles, response envelopes, common UI helpers, and navigation behavior.
+ * Feature names use the module.code convention; module names are stable codes such as device_management.
  * ========================================================================== */
 'use strict';
 
+// Create the shared admin API before the view scripts register their renderers.
 var SG = (function () {
   var S = SG_SEED;
   var TRACE = 'a1b2c3d4-e5f6-47a8-b9c0-d1e2f3a4b5c6';
   var T0 = Date.now();
 
+  // Transient UI state survives route rerenders but resets when the page is reloaded.
   var state = {
-    role: 'admin', // switcher demo §0: admin (todo) > user (propios)
+    role: 'admin', // Demo role switch: admin sees all fixtures; user sees only permitted views.
     mvLast: S.LAST_MV_REFRESH,
     usersPage: 1, usersPageSize: 8, usersSel: [],
     fUsers: { search: '', status: '', role: '', verified: '', locked: '', deleted: false },
@@ -27,7 +29,7 @@ var SG = (function () {
   function feats() { return S.MATRIX[state.role] || []; }
   function can(f) { return feats().indexOf(f) >= 0; }
 
-  /* ---------- utils ---------- */
+  /* ---------- Formatting, escaping, feedback, and browser utilities ---------- */
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function fmtDT(iso) { if (!iso) return '—'; var d = new Date(iso); if (isNaN(d)) return '—'; return d.toLocaleString('es-CO', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); }
   function fmtShort(iso) { if (!iso) return '—'; var d = new Date(iso); if (isNaN(d)) return '—'; function p(n) { return (n < 10 ? '0' : '') + n; } return p(d.getDate()) + '/' + p(d.getMonth() + 1) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); }
@@ -74,7 +76,7 @@ var SG = (function () {
     else { var ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) {} ta.remove(); done(); }
   }
 
-  /* ---------- badges §1.5 (colores fijos) ---------- */
+  /* ---------- Status badges with fixed visual mappings ---------- */
   function deviceBadge(s) {
     var m = { DEVICE_REGISTERED: ['status-neutral', 'REGISTERED'], DEVICE_ASSIGNED: ['status-info', 'ASSIGNED'], DEVICE_ACTIVE: ['status-success', 'ACTIVE'], DEVICE_OFFLINE: ['status-warning', 'OFFLINE'], DEVICE_SUSPENDED: ['status-danger', 'SUSPENDED'], DEVICE_RETIRED: ['status-neutral', 'RETIRED'] };
     var v = m[s] || ['status-neutral', s]; return '<span class="status-badge ' + v[0] + '">● ' + v[1] + '</span>';
@@ -104,14 +106,13 @@ var SG = (function () {
     var v = m[o] || ['status-neutral', o]; return '<span class="status-badge ' + v[0] + '">● ' + v[1] + '</span>';
   }
   function catChip(c) { return '<span class="chip">' + esc(c) + '</span>'; }
-  /* v2-clean: se retiran los chips de permiso (@RequireFeature) y las fichas técnicas
-     de cada vista para una interfaz menos recargada; las funciones se mantienen (devuelven
-     vacío) para no romper las llamadas existentes en las vistas. */
+  /* Permission chips and technical-note panels are hidden in this UI revision.
+     Keep these no-op helpers because view renderers still call them. */
   function permChip() { return ''; }
   function tech() { return ''; }
   function strip(html) { return '<div class="stat-strip">' + html + '</div>'; }
 
-  /* ---------- page frame ---------- */
+  /* ---------- Breadcrumbs, page frame, feature guard, and empty state ---------- */
   function breadcrumbForPath(path, fallback) {
     var entries = [
       ['/admin/dashboard', 'dashboard', 'dashboard'],
@@ -172,7 +173,7 @@ var SG = (function () {
     return '<div class="panel"><div class="empty-state"><div><div class="state-icon">◌</div><h2>' + esc(t) + '</h2><p>' + esc(s) + '</p>' + (cta || '') + '</div></div></div>';
   }
 
-  /* ---------- topbar: search ⌘K ---------- */
+  /* ---------- Global search, opened with Ctrl+K or Cmd+K ---------- */
   function openSearch() {
     var root = document.getElementById('cmdk-root');
     root.innerHTML = '<div class="cmdk-backdrop" onclick="if(event.target===this)SG.closeSearch()"><div class="cmdk" role="dialog" aria-label="Busqueda global">' +
@@ -194,7 +195,7 @@ var SG = (function () {
       : '<div class="cmdk-item"><span>Sin resultados (respuesta constante, sin oráculo de claim).</span><small>0</small></div>';
   }
 
-  /* ---------- shell behaviors ---------- */
+  /* ---------- Sidebar, theme, user, notification, and refresh interactions ---------- */
   function closeNavGroups() { document.querySelectorAll('.sidebar .nav-group.open').forEach(function (g) { g.classList.remove('open'); }); }
   function toggleNavGroup(btn) {
     var group = btn.closest('.nav-group');
@@ -280,7 +281,7 @@ var SG = (function () {
       '<a href="#" onclick="event.preventDefault()">Contacto</a>';
   }
 
-  /* ---------- router §11 ---------- */
+  /* ---------- Hash router and feature requirements ---------- */
   var ROUTES = [
     ['/admin/dashboard', 'analytics.read'], ['/admin/users', 'user.read'], ['/admin/roles', 'role.read'],
     ['/admin/permissions', 'role.read'], ['/admin/sessions', 'user.read'], ['/admin/password-resets', 'user.read'],
@@ -305,6 +306,7 @@ var SG = (function () {
   }
   function parseHash() { var raw = (location.hash || '').slice(1); return (raw.split('?')[0] || '/admin/dashboard'); }
 
+  // Resolve the current hash, check its route feature, and replace the page mount with a view.
   function render() {
     var path = parseHash();
     document.querySelectorAll('.sidebar .nav-link').forEach(function (a) {
@@ -323,6 +325,7 @@ var SG = (function () {
     var mc = document.getElementById('main-content'); if (mc && mc.scrollTo) mc.scrollTo(0, 0); window.scrollTo(0, 0);
   }
 
+  // Delegate each recognized path to the renderer registered by a views-*.js module.
   function dispatch(path) {
     var V = window.SG_VIEWS || {};
     if (path === '/admin/dashboard' || path === '/') return V.dashboard();
@@ -396,7 +399,7 @@ var SG = (function () {
   return window.SG;
 })();
 
-/* boot (defer: los views-*.js deben estar cargados antes del primer render) */
+/* Boot after all view modules have registered their renderers. */
 window.addEventListener('DOMContentLoaded', function () {
   if (!location.hash || location.hash === '#/') location.hash = '#/admin/dashboard';
   SG.renderUserMenu(); SG.renderNotif(); SG.render();

@@ -1,8 +1,9 @@
-/* SomnGuard Admin — §5 Device Management */
+/* Device views: inventory, details, assignments, configurations, and provisioning. */
 'use strict';
 (function () {
   var V = window.SG_VIEWS, H = window.SGV;
 
+  // Filter the fixed device inventory using the search and status values in shared state.
   V.devices = function () {
     var S = SG_SEED, st = SG.state;
     var list = S.DEVICES.filter(function (d) {
@@ -33,6 +34,7 @@
       '<div class="panel"><div class="data-table-wrap"><table class="data-table"><thead><tr><th>serial + claim</th><th>status</th><th>active</th><th>fw</th><th>user</th><th>heartbeat</th><th>sync</th><th>config_pull</th><th>IP</th><th>claimed</th><th>prov</th><th>created</th><th></th></tr></thead><tbody>' + (rows || '<tr><td colspan="13" style="text-align:center">Sin equipos.</td></tr>') + '</tbody></table></div><div class="table-footer"><span>' + list.length + ' equipos · bulk: Suspender / Reactivar / Retirar / Rotar keys / Export</span></div></div>');
   };
 
+  // Render one device record with related ownership, configuration, and event context.
   V.deviceDetail = function (id) {
     var S = SG_SEED;
     var d = S.DEVICES.filter(function (x) { return x.id === id; })[0];
@@ -58,6 +60,7 @@
       '', stepHtml + '<section class="panel"><div class="tabs">' + tabs.map(function (l, i) { return '<button class="tab ' + (t === i ? 'active' : '') + '" onclick="SG.state.devTab=' + i + ';SG.render()">' + l + '</button>'; }).join('') + '</div><div class="panel-body">' + body + '</div></section>');
   };
 
+  // Show current and historical device-to-user links from the assignment fixtures.
   V.assignments = function () {
     var S = SG_SEED;
     return SG.page('Asignaciones', 'Asignaciones', 'Qué conductor usa cada equipo. ' + SG.permChip('device.read'),
@@ -67,6 +70,7 @@
       S.ASSIGNMENTS.map(function (a) { return '<tr><td><strong><code>' + a.serial + '</code></strong></td><td><strong>' + a.user + '</strong></td><td>' + SG.fmtDT(a.assigned_at) + '</td><td>' + (a.unassigned_at ? SG.fmtDT(a.unassigned_at) : '— NULL=vigente') + '</td><td>' + a.assigned_by + '</td><td>' + (a.is_active ? '<span class="status-badge status-success">● vigente</span>' : 'histórica') + '</td><td>' + (a.is_active && SG.can('device.write') ? '<button class="btn btn-danger-subtle btn-sm" onclick="SGV.devTransition(\'' + a.serial + '\',\'REGISTERED\')">Desasignar</button>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div></div>');
   };
 
+  // Render sample configuration snapshots and their version history.
   V.configs = function () {
     var S = SG_SEED;
     return SG.page('Configs', 'Configuraciones de device', 'Umbrales y sonido por equipo, con historial. ' + SG.permChip('device.config'),
@@ -76,6 +80,7 @@
       S.CONFIG_HISTORY.map(function (h) { return '<div class="timeline-item"><time>' + SG.fmtDT(h.created_at) + '</time><span><code>' + h.serial + ' v' + h.version + '</code> · ' + SG.esc(h.changed_by) + ' · <i>' + SG.esc(h.change_reason) + '</i> <button class="btn btn-secondary btn-sm" onclick="SG.toast(\'Restaurada como nueva versión (sim.)\')">Restaurar</button></span></div>'; }).join('') + '</div></div>');
   };
 
+  // List provisioning tokens with use limits, expiry, and revocation state.
   V.tokens = function () {
     if (!SG.can('device.provision')) return SG.guardBlock('device.provision');
     var S = SG_SEED;
@@ -86,6 +91,7 @@
       S.PROV_TOKENS.map(function (t) { return '<tr><td><code>' + t.id + '</code></td><td>' + (t.serial ? '<span class="chip">atado</span> ' + t.serial : '<span class="chip">genérico</span> NULL') + '</td><td>' + t.uses + '/' + t.max + '</td><td>' + SG.fmtDT(t.expires_at) + '</td><td>' + (t.revoked_at ? SG.fmtDT(t.revoked_at) : '— vigente') + '</td><td>' + SG.esc(t.device || '—') + '</td><td>' + t.created_by + '</td><td>' + (t.revoked_at ? '' : '<button class="btn btn-danger-subtle btn-sm" onclick="SG.toast(\'Revocado revoked_at=NOW (sim.)\')">Revocar</button>') + '</td></tr>'; }).join('') + '</tbody></table></div></div>');
   };
 
+  // Show token lifecycle entries with actor, device, timestamp, and source IP.
   V.provAudit = function () {
     return SG.page('Prov audit', 'Auditoría de provisioning', 'Historial de tokens (solo lectura). ' + SG.permChip('audit.read'), '',
       SG.tech('Ficha técnica', 'Append-only · acciones CREATED / USED / REVOKED / CLAIMED · filtros por token, device, fecha e IP.') +
@@ -93,11 +99,13 @@
       SG_SEED.PROV_AUDIT.map(function (a) { return '<tr><td>' + SG.fmtDT(a.created_at) + '</td><td><code>' + a.token + '</code></td><td><span class="chip">' + a.action + '</span></td><td>' + SG.esc(a.device || '—') + '</td><td>' + SG.esc(a.actor || 'device (system)') + '</td><td><code>' + a.ip + '</code></td></tr>'; }).join('') + '</tbody></table></div><div class="table-footer"><span>Sin edición · filtros token/device/action(4)/fecha/IP</span></div></div>');
   };
 
+  // Open the device-registration mockup; submission does not modify SG_SEED.
   H.devCreate = function () {
     SG.openModal('<header class="modal-header"><h2>Alta manual · POST /devices</h2><button class="icon-btn" onclick="SG.closeModal()">✕</button></header>' +
       '<div class="modal-body"><form id="dform" onsubmit="event.preventDefault();SGV.devCreated()"><div class="form-field"><label>serial_number* UNIQUE</label><input required id="dserial" placeholder="SG-2026-0009" /></div><div class="form-field"><label>firmware_version</label><input value="2.4.1" /></div><div class="form-field"><label>provisioning_token_id (opcional)</label><input placeholder="tok-003" /></div><div class="alert alert-info">Crea en REGISTERED · claim_code CLM-… auto · api_key se muestra <b>1 sola vez</b>.</div></form></div>' +
       '<footer class="modal-footer"><button class="btn btn-secondary" onclick="SG.closeModal()">Cancelar</button><button class="btn btn-primary" onclick="document.getElementById(\'dform\').requestSubmit()">Crear</button></footer>');
   };
+  // Show the one-time demo key generated by the simulated registration flow.
   H.devCreated = function () {
     var s = (document.getElementById('dserial') || {}).value || 'SG-2026-0009';
     var key = 'sg_live_' + Math.random().toString(36).slice(2, 14) + Math.random().toString(36).slice(2, 10);
@@ -108,16 +116,19 @@
       '<footer class="modal-footer"><button class="btn btn-primary" onclick="SG.closeModal()">Entendido</button></footer>');
   };
   H.devRotate = function (serial) { SG.confirmModal('Rotar API key ' + serial, 'PATCH /devices/:id/rotate-key [admin] · invalida inmediato (vieja→401) · devuelve key <b>1 vez</b> con [Copiar]. Estado no cambia.', 'Rotar', 'SG.closeModal();SG.toast(\'Key rotada, copia la nueva (sim.)\')'); };
+  // Open the configuration editor; save and publish actions remain simulated.
   H.cfgEdit = function (serial) {
     var c = SG_SEED.DEVICE_CONFIGS.filter(function (x) { return x.serial === serial; })[0]; if (!c) return;
     SG.openModal('<header class="modal-header"><h2>Editar ' + SG.esc(serial) + ' v' + c.version + ' · JSON validado</h2><button class="icon-btn" onclick="SG.closeModal()">✕</button></header><div class="modal-body"><div class="alert alert-info">Valida contra event_type.threshold_config + sound_pattern existentes · diff antes de guardar.</div><textarea class="json-editor" id="cfgJson">' + SG.esc(JSON.stringify(c.configuration, null, 2)) + '</textarea></div><footer class="modal-footer"><button class="btn btn-secondary" onclick="SG.closeModal()">Cancelar</button><button class="btn btn-primary" onclick="SG.closeModal();SG.toast(\'Config guardada (sim.)\')">Guardar</button></footer>', true);
   };
   H.devTransition = function (serial, to) { SG.confirmModal('Transición ' + serial + ' → ' + to, 'Valida status_transition + allowed_roles · registra device_status_audit + motivo. Terminal RETIRED pide confirmación extra.', 'Confirmar', 'SG.closeModal();SG.toast(\'Transición aplicada (sim.)\')'); };
+  // Open the token form with optional device binding and use/expiry limits.
   H.tokCreate = function () {
     SG.openModal('<header class="modal-header"><h2>Generar token · POST /devices/provisioning-tokens</h2><button class="icon-btn" onclick="SG.closeModal()">✕</button></header>' +
       '<div class="modal-body"><form id="tform" onsubmit="event.preventDefault();SGV.tokCreated()"><div class="form-field"><label>serial_number (vacío = genérico)</label><input placeholder="(genérico multi-uso)" /></div><div class="form-field"><label>max_uses (default 1)</label><input type="number" value="1" min="1" /></div><div class="form-field"><label>expires_at (default NOW()+7d)</label><input type="date" /></div></form></div>' +
       '<footer class="modal-footer"><button class="btn btn-secondary" onclick="SG.closeModal()">Cancelar</button><button class="btn btn-primary" onclick="document.getElementById(\'tform\').requestSubmit()">Generar</button></footer>');
   };
+  // Generate a transient demo token and show its one-time-copy presentation.
   H.tokCreated = function () {
     var tok = 'ptok_' + Math.random().toString(36).slice(2, 18);
     SG.openModal('<header class="modal-header"><h2>Token creado · cópialo 1 SOLA VEZ</h2><button class="icon-btn" onclick="SG.closeModal()">✕</button></header>' +

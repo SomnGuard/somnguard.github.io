@@ -1,8 +1,9 @@
-/* SomnGuard Admin — §6 Telemetría: events, evidence, alerts */
+/* Telemetry views: event records and details, evidence metadata, and generated alerts. */
 'use strict';
 (function () {
   var V = window.SG_VIEWS;
 
+  // Filter and render telemetry events from the local fixture data.
   V.events = function () {
     var S = SG_SEED, st = SG.state;
     var list = S.EVENTS.filter(function (e) {
@@ -37,6 +38,7 @@
       '<div class="panel"><div class="data-table-wrap"><table class="data-table"><thead><tr><th>occurred_at DESC</th><th>event_id UUIDv7</th><th>device</th><th>type</th><th>cat</th><th>sev</th><th>sound</th><th>offline</th><th>status</th><th>evid</th></tr></thead><tbody>' + (rows || '<tr><td colspan="10" style="text-align:center">Sin eventos.</td></tr>') + '</tbody></table></div><div class="table-footer"><span>' + list.length + ' eventos · sort occurred_at:desc</span></div></div>');
   };
 
+  // Render one event alongside its device, definition, evidence, and alert references.
   V.eventDetail = function (id) {
     var S = SG_SEED;
     var e = S.EVENTS.filter(function (x) { return x.id === id; })[0];
@@ -56,6 +58,7 @@
       '</div></section>');
   };
 
+  // List evidence metadata, file limits, retention, checksums, and viewer actions.
   V.evidence = function () {
     var S = SG_SEED;
     return SG.page('Evidencias', 'Evidencias', 'Fotos y videos de los eventos (MinIO). ' + SG.permChip('event.read'),
@@ -70,6 +73,7 @@
       }).join('') + '</tbody></table></div></div>');
   };
 
+  // List edge alert records and link each alert to its event and notification.
   V.alerts = function () {
     var S = SG_SEED;
     return SG.page('Alertas', 'Alertas edge (alert_log)', 'Sonidos emitidos por los equipos. ' + SG.permChip('alert.read'),
@@ -80,6 +84,7 @@
   };
 
   var H = window.SGV;
+  // Show an evidence placeholder with file metadata and previous/next fixture navigation.
   H.evViewer = function (eventId) {
     var S = SG_SEED;
     var v = S.EVIDENCES.filter(function (x) { return x.event === eventId; })[0];

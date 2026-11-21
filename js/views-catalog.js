@@ -1,8 +1,9 @@
-/* SomnGuard Admin — §4 Parametrización /admin/catalog/* (catalog.read/write admin) */
+/* Catalogue views: event categories, severity, media, sounds, event types, statuses, and transitions. */
 'use strict';
 (function () {
   var V = window.SG_VIEWS, H = window.SGV;
 
+  // Render the small category, severity, or media catalogue selected by key.
   V.catSimple = function (key) {
     var S = SG_SEED, meta = {
       'event-categories': { t: 'Categorías de evento', s: 'Las 4 familias de eventos.', perm: 'catalog.read / catalog.write', tech: '<code>event_category</code> · <code>code</code> UNIQUE + <code>sort_order</code> ≥ 0 · inmutable si referenciado.' },
@@ -23,7 +24,8 @@
     return '<div style="display:flex;gap:6px"><button class="btn btn-secondary btn-sm" onclick="SG.toast(\'Editar ' + code + ' (code inmutable, sim.)\')">Editar</button><button class="btn btn-danger-subtle btn-sm" onclick="SG.toast(\'' + SG.esc(warn || 'Activar/Desactivar (sim.)') + '\')">Activar/Desactivar</button></div>';
   }
 
-  /* ---------- sound patterns + probar sonido WebAudio ---------- */
+  /* ---------- Sound patterns and optional Web Audio preview ---------- */
+  // List sound definitions and expose their browser-based preview controls.
   V.sounds = function () {
     var S = SG_SEED;
     var rows = S.SOUNDS.map(function (r) {
@@ -39,6 +41,7 @@
       '<div class="chart-card"><h3>Uso por event_type</h3><p>Qué eventos disparan cada patrón (FK RESTRICT)</p>' + S.SOUNDS.map(function (r) { var n = S.EVENT_TYPES.filter(function (e) { return e.sound === r.code; }).length; return '<div class="donut-row"><span style="min-width:60px"><code>' + r.code + '</code></span><span class="track"><i style="width:' + n / 4 * 100 + '%;background:#00c8c8"></i></span><b>×' + n + '</b></div>'; }).join('') + '</div></div>' +
       '<div class="panel"><div class="data-table-wrap"><table class="data-table"><thead><tr><th>code</th><th>description</th><th>frequency_hz&gt;0</th><th>duration_ms&gt;0</th><th>repetitions≥0</th><th>pattern_type</th><th>interval_ms</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div></div>');
   };
+  // Play a short tone sequence with the Web Audio API when browser support is available.
   H.playSound = function (freq, dur, reps) {
     try {
       var C = window.AudioContext || window.webkitAudioContext; var ctx = new C();
@@ -49,7 +52,8 @@
     } catch (e) { SG.toast('WebAudio no disponible', false); }
   };
 
-  /* ---------- event types 18 + detalle ---------- */
+  /* ---------- Event type catalogue and individual definition details ---------- */
+  // List event definitions with their category, severity, sound, and publication state.
   V.eventTypes = function () {
     var S = SG_SEED;
     var rows = S.EVENT_TYPES.map(function (e) {
@@ -62,6 +66,7 @@
       '<div class="alert alert-warning">Alerta: <b>EV-SYS-06 en DRAFT</b> sin transiciones propias (revisar antes de publicar). Conteo: 17 PUBLISHED · 1 DRAFT.</div>' +
       '<div class="panel"><div class="data-table-wrap"><table class="data-table"><thead><tr><th>code</th><th>name</th><th>categoría</th><th>severity</th><th>sound</th><th>status</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div></div>');
   };
+  // Show one event definition, its threshold JSON, and related catalogue references.
   V.eventTypeDetail = function (code) {
     var S = SG_SEED;
     var e = S.EVENT_TYPES.filter(function (x) { return x.code === code; })[0];
@@ -80,7 +85,7 @@
       '</div></section>');
   };
 
-  /* ---------- statuses (23) ---------- */
+  /* ---------- Entity status definitions ---------- */
   V.statuses = function () {
     var S = SG_SEED;
     var cats = S.STATUS_CATEGORIES.map(function (c) { return '<tr><td><strong><code>' + c.code + '</code></strong></td><td>' + SG.esc(c.name) + '</td><td>' + SG.esc(c.description) + '</td><td>' + c.sort_order + '</td><td>' + (c.is_final ? 'TRUE (único final)' : 'FALSE') + '</td></tr>'; }).join('');
@@ -92,7 +97,7 @@
       '<div class="panel" style="margin-top:14px"><div class="panel-header"><div><h2 class="panel-title">status (23)</h2><p class="panel-subtitle">device 6 · event 5 · user 4 · device_config 3 · notification 5</p></div></div><div class="data-table-wrap"><table class="data-table"><thead><tr><th>code PK</th><th>category FK</th><th>name</th><th>entity_type IDX</th><th>sort</th><th>marca</th></tr></thead><tbody>' + sts + '</tbody></table></div></div>');
   };
 
-  /* ---------- transitions (25) grafo + matriz ---------- */
+  /* ---------- Allowed status transitions as graph and matrix ---------- */
   V.transitions = function () {
     var S = SG_SEED;
     var groups = {};
